@@ -1,0 +1,212 @@
+Build "Atelier & Co." — an ultra-luxury, editorial-style home decor discovery platform for the Indian market. This is NOT an e-commerce checkout site. All purchase intent flows through WhatsApp inquiries. The AI has full creative freedom over visual design, typography choices, color palette, spacing, and aesthetic direction — treat it like a blank canvas commission from a high-end design studio.
+
+━━━━━━━━━━━━━━━━━━━━━━━
+1. BRAND & DESIGN PHILOSOPHY
+━━━━━━━━━━━━━━━━━━━━━━━
+Design aesthetic: Think editorial luxury — the intersection of a coffee-table design magazine and a premium SPA showroom website. Reference points: Restoration Hardware, The Line, Aesop, Apple.com. The AI should define its own palette, typographic hierarchy, and spatial system. Prioritize generous whitespace, large serif display type, and restrained color use.
+
+Typography: Pair a premium serif display font (Cormorant Garamond, Playfair Display, or equivalent) with a clean geometric sans-serif (Inter, DM Sans, or equivalent) for body text. Establish a clear typographic scale.
+
+Motion & interaction: Smooth fade-ins on scroll, image zoom on hover, marquee announcement bar, subtle card lift on hover (box-shadow or translateY), skeleton loaders for async states, page transitions with Framer Motion.
+
+Dark mode: System-preference-aware auto toggle + manual override. All semantic color tokens must work in both modes.
+
+━━━━━━━━━━━━━━━━━━━━━━━
+2. TECH STACK
+━━━━━━━━━━━━━━━━━━━━━━━
+- React 18 + Vite + TypeScript (strict mode)
+- Tailwind CSS v3 with full custom design tokens in tailwind.config.ts + index.css CSS variables
+- shadcn/ui component library
+- React Router v6 (file-based routing pattern)
+- Zustand for global state (wishlist, compare, cart-intent, location, recently viewed)
+- Framer Motion for page transitions and micro-animations
+- Zod for all form validation
+- cmdk for ⌘K command palette (fuzzy search across products, categories, cities, pages, showrooms)
+- Sonner for toast notifications
+- lucide-react for icons
+- localStorage for persistence (wishlist, compare list, location preference, recently viewed, dark mode)
+
+━━━━━━━━━━━━━━━━━━━━━━━
+3. DATA MODEL (src/data/products.ts)
+━━━━━━━━━━━━━━━━━━━━━━━
+Product interface:
+- id, slug, name, brand, category (Sofas | Beds | Dining | Lighting | Rugs | Wall Decor | Outdoor | Storage | Accent Chairs | Side Tables)
+- price, originalPrice, currency ("INR")
+- rating (0-5), reviewCount
+- images: string[] (primary + gallery), gallery360: string[] (for spin viewer)
+- isNew, isBestseller, isExclusive, isLimitedEdition
+- materials: string[], style: string, tags: string[]
+- description (short), longDescription (editorial paragraph), features: string[]
+- inTheBox: string[], specs: Record
+- variants: Array<{ id, colorName, hex, size, price, image, stock, leadTime }>
+- warranty: string, shippingTime: string, countryOfOrigin: string, designer: string
+- reviews: Array<{ id, author, rating, date, body, verified, photos?: string[] }>
+- faqs: Array<{ q, a }>
+- location: { state, city, suburb }
+- seller: { name, phone, whatsapp, address, hours, mapEmbed? }
+- showroomIds: string[] (which showrooms stock this piece)
+- pairsWith: string[] (product slugs for cross-sell)
+- careInstructions: string[]
+- sustainabilityNote?: string
+- designerNote?: string (editorial quote from the maker)
+
+20+ premium products across all categories. Indian pricing in INR.
+
+LOCATIONS tree: State → City → Suburbs
+- Gujarat / Surat / Vesu, Adajan, Pal, Althan, Dumas Road
+- Maharashtra / Mumbai / Bandra, Worli, Colaba, Juhu, Powai
+- Maharashtra / Pune / Koregaon Park, Aundh, Viman Nagar
+- Karnataka / Bangalore / Indiranagar, Koramangala, Whitefield, Jayanagar
+- Delhi / New Delhi / Hauz Khas, Lajpat Nagar, Greater Kailash, Vasant Kunj
+- Tamil Nadu / Chennai / Nungambakkam, Adyar, Anna Nagar
+
+━━━━━━━━━━━━━━━━━━━━━━━
+4. PAGES & ROUTES
+━━━━━━━━━━━━━━━━━━━━━━━
+
+/ — Home
+Sections: editorial hero (full-bleed video or parallax image + overlay headline), announcement marquee bar, curated category grid, bestseller carousel, new arrivals strip, "Near you" location-aware section (using LocationProvider), Shop by City grid, designer collections feature, room inspiration editorial grid (3-column magazine layout), material spotlight (marble / rattan / velvet / teak), style quiz CTA card, compare prompt CTA, testimonials with avatar + product photos, recently viewed rail, newsletter signup with Zod validation.
+
+/shop — Filterable catalog
+Left sidebar (desktop) / bottom sheet (mobile) filters: category, style tag, material, price range (INR slider), color swatch multi-select, location cascade (state → city → suburb), "Near me" GPS toggle, availability (in stock / made to order), rating minimum.
+Sorting: Relevance, Price Low→High, Price High→Low, Newest, Bestsellers, Rating.
+Grid: 2-col mobile, 3-col tablet, 4-col desktop.
+Product card: image with hover zoom + quick-view modal, badge overlays (NEW / BESTSELLER / EXCLUSIVE), color swatch row, price, rating stars, wishlist toggle, compare checkbox, "Inquire via WhatsApp" ghost button.
+Empty state: styled illustration + messaging when no results match filters.
+Popularity heatmap overlay: subtle color intensity on card borders showing relative demand (derived from reviewCount + rating).
+
+/shop/:state/:city?/:suburb? — Location landing pages
+SEO-optimized with dynamic H1 + meta. Shows products available in that area, showroom CTAs for that city, local editorial content.
+
+/product/:slug — Product detail page
+Layout: sticky left gallery (thumbnail strip + main image) | right: brand, name, price, variant selector.
+Gallery: thumbnail click + mouse-wheel cycling, pinch-zoom on mobile, 360° spin mode toggle (image sequence), zoom-on-hover lightbox.
+Variant selector: color swatches (updates main image, price, stock badge with toast), size buttons (updates price). Stock badge: In Stock / Limited (≤5) / Made to Order.
+Quantity stepper. "Inquire on WhatsApp" primary CTA. "Save to Wishlist" secondary. "Add to Compare" tertiary. "Share" (copy link toast).
+Sticky mobile bar: image thumbnail + name + price + WhatsApp CTA.
+Accordions below fold: Delivery & Shipping, Care Instructions, Warranty, Sustainability, Return Policy.
+Tabs: Story (editorial long desc + designer quote) | Specs (table) | Reviews (list + inline write-a-review Zod form with photo upload preview) | FAQ (accordion).
+Cross-sell: "Pairs well with" product rail. "Customers also viewed" rail. Recently viewed.
+
+/wishlist — Saved items
+localStorage-persisted. Share wishlist via URL (encode slugs in query param). Grid layout with remove, compare, inquire-all CTAs. Empty state with "Start exploring" CTA.
+
+/compare — Side-by-side spec comparison
+Max 4 items. Sticky header row with product images + names. Scrollable spec rows. Highlight differences (cells that differ get accent background). Remove item. Add another CTA. WhatsApp inquire selected items.
+
+/room-planner — NEW: AI Room Style Quiz + Moodboard
+Multi-step quiz (5 steps): room type → style preference (visual cards) → color mood → budget range → must-have items. On completion: generates a curated moodboard grid of recommended products + a "Your Style: [label]" editorial card. Share moodboard as link. Inquire about full room via WhatsApp.
+
+/showrooms — Showroom discovery
+State + city filter. Grid of showroom cards: hero image, name, address, hours, item count, city tag. "Book a Visit" → WhatsApp. Map embed (optional iframe).
+
+/showrooms/:id — Showroom detail
+All products on display in this location. Hero image + address + hours. Book visit CTA. "Shop this locality" → filters /shop to this suburb. Appointment scheduling form → WhatsApp.
+
+/collections — Curated editorial collections
+Collection cards: hero image, name, editorial description, product count, "Explore" CTA. Each collection links to a filtered /shop view.
+
+/inspiration — Room inspiration editorial
+Magazine-style grid. Each article: full-bleed image, headline, tags, short excerpt. Opens to editorial article page with product cross-references.
+
+/story — Brand story
+Long-form editorial: founding story, craftsmanship philosophy, artisan partnerships, sustainability commitments. Rich imagery.
+
+/trade — Trade program portal
+Benefits overview (discounts, dedicated rep, project support). Eligibility criteria. Zod-validated application form → WhatsApp.
+
+/gift-cards — Gift card editorial page
+Denomination selector. Zod-validated recipient details form → WhatsApp inquiry.
+
+/press — Press & media
+Press coverage cards, brand assets download, media contact form.
+
+/inquiry — General inquiry form
+Zod-validated: name, phone, email, product interest, message. Pre-fills if navigated from product page. Submits via WhatsApp.
+
+/contact — Contact page
+Same form + showroom addresses + WhatsApp direct link.
+
+/privacy, /terms, /accessibility — Legal pages (fully written, not placeholder).
+
+/404 — Custom 404 with editorial illustration + navigation CTAs.
+
+━━━━━━━━━━━━━━━━━━━━━━━
+5. GLOBAL UX COMPONENTS
+━━━━━━━━━━━━━━━━━━━━━━━
+
+Navbar:
+- Top bar: marquee announcement (free shipping threshold, current promo)
+- Location bar: LocationPicker dropdown (state → city → suburb cascade, persisted)
+- Main nav: Logo (centered or left, AI's choice) | primary nav links | ⌘K search icon | compare badge | wishlist badge | WhatsApp icon | dark mode toggle
+- Mobile: hamburger → full-screen overlay nav with category images
+
+⌘K SearchPalette (cmdk):
+- Fuzzy search across: products (name/brand/tag), categories, cities, pages, showrooms, collections
+- Recent searches (localStorage)
+- Keyboard navigation, grouped results with icons
+- "No results" state with suggestions
+
+Footer:
+- Trust strip: Free delivery above ₹X | 5-year warranty | 200+ artisan partners | Trade program
+- 4 link columns: Shop (categories) | Discover (collections, inspiration, story) | Atelier (trade, press, gift cards) | Shop by City (6 cities)
+- Social links: Instagram, Pinterest, LinkedIn, YouTube
+- Legal: Privacy, Terms, Accessibility, Sitemap
+- "Made with care in India" tagline
+
+FloatingWhatsApp: Fixed bottom-right bubble. Pulse animation. Opens wa.me with generic greeting.
+
+CompareTray: Floating bar at bottom when 1-4 items added to compare. Shows item thumbnails + "Compare Now" CTA + clear all.
+
+RecentlyViewed: Persistent rail component, shown on home + product pages. Stores last 8 viewed products in localStorage.
+
+SkeletonLoaders: For every list/grid — product cards, showroom cards, collection cards. Matches exact layout of loaded state.
+
+ScrollToTop: On every route change. Smooth scroll behavior.
+
+MobileBottomNav: Fixed bottom navigation bar on mobile (Home, Shop, Search, Wishlist, Menu). Native app feel.
+
+━━━━━━━━━━━━━━━━━━━━━━━
+6. STATE MANAGEMENT (Zustand stores)
+━━━━━━━━━━━━━━━━━━━━━━━
+- wishlistStore: toggle(product), has(id), count, shareURL, persist to localStorage
+- compareStore: add/remove (max 4), has(id), count, clear, persist
+- locationStore: state, city, suburb, detectNearby (geolocation API), persist
+- recentlyViewedStore: addView(product), list (last 8), persist
+- uiStore: darkMode (auto-detect + manual), searchOpen, compareTrayVisible
+
+━━━━━━━━━━━━━━━━━━━━━━━
+7. WHATSAPP INTEGRATION (src/lib/whatsapp.ts)
+━━━━━━━━━━━━━━━━━━━━━━━
+whatsappLink(message: string): string — returns wa.me/91XXXXXXXXXX?text=...
+inquireMessage(product, variant, qty): string — "Hi! I'm interested in [Name] ([Color], [Size]) — qty [N] — ₹[Price]. Can you share availability and delivery details?"
+showroomMessage(showroom): string — "Hi! I'd like to book a visit to [Showroom Name] at [Address]."
+roomPlannerMessage(quiz, products): string — "Hi! I completed the room style quiz (Style: [X], Budget: ₹[Y]) and I'm interested in these pieces: [list]. Can you help me plan the room?"
+bulkInquireMessage(products[]): string — for wishlist bulk inquiry.
+
+━━━━━━━━━━━━━━━━━━━━━━━
+8. SEO & ACCESSIBILITY
+━━━━━━━━━━━━━━━━━━━━━━━
+- Meta title ≤60 chars, description ≤160 chars, canonical URL per page
+- Unique H1 per page
+- All images: meaningful alt text
+- Lazy loading on all images below fold
+- Semantic HTML: nav, main, article, section, aside, footer
+- Focus-visible outlines for keyboard navigation
+- ARIA labels on icon buttons, badges, interactive elements
+- Color contrast AA minimum throughout
+- Skip-to-content link
+
+━━━━━━━━━━━━━━━━━━━━━━━
+9. QUALITY STANDARDS
+━━━━━━━━━━━━━━━━━━━━━━━
+- Mobile-first responsive design
+- All design tokens via CSS custom properties — no hardcoded hex values
+- All form fields Zod-validated before WhatsApp handoff
+- Empty states with on-brand messaging and illustration on every list/filter view
+- Error boundaries on all async sections
+- All external links open in new tab with rel="noopener noreferrer"
+- Consistent loading states (skeleton → content, never layout shift)
+- No lorem ipsum — all copy should be on-brand editorial English appropriate for luxury furniture
+- INR formatting: ₹X,XX,XXX (Indian number format) via Intl.NumberFormat('en-IN')
+- Image aspect ratios maintained — no layout shifts on load

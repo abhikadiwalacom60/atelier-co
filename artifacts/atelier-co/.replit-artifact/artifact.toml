@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Atelier & Co."
+version = "1.0.0"
+id = "artifacts/atelier-co"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22094
+
+[services.development]
+run = "pnpm --filter @workspace/atelier-co run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/atelier-co", "run", "build" ]
+publicDir = "artifacts/atelier-co/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22094"
+BASE_PATH = "/"
